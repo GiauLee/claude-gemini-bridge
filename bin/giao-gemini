@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# giao-gemini — Claude (hoặc bạn) giao việc cho Gemini (Antigravity CLI `agy`) chạy TỰ ĐỘNG trong dự án hiện tại.
+#
+#   giao-gemini <ke-hoach.md | "yêu cầu">   giao việc (chạy ở thư mục gốc dự án)
+#   giao-gemini --tiep "câu trả lời"        trả lời câu hỏi Gemini vừa hỏi, làm tiếp (agy --continue)
+#   giao-gemini --chi-doc "câu hỏi"         Gemini chỉ đọc, không sửa file (--mode=plan)
+#
+# Quyền: .giao-gemini-quyen.json ở gốc dự án nếu có, không thì cau-hinh/quyen-mac-dinh.json của repo này.
+# Lệnh không nằm trong danh sách "allow" sẽ bị từ chối âm thầm (chạy tự động không có ai bấm duyệt).
+# Nhật ký: ~/.cache/giao-gemini/   ·   Giới hạn thời gian: GIAO_GEMINI_TIMEOUT (mặc định 60m)
+set -euo pipefail
+
+# Thư mục repo (đi theo liên kết ~/.local/bin/giao-gemini -> repo/bin/giao-gemini)
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
+
+if ! command -v agy >/dev/null 2>&1; then
+  echo "Không tìm thấy lệnh agy (Antigravity CLI). Xem README: $REPO/README.md" >&2; exit 3
+fi
+if [ $# -eq 0 ] || [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT"
+DU_AN="$(basename "$ROOT")"
+QUYEN="$ROOT/.giao-gemini-quyen.json"
+[ -f "$QUYEN" ] || QUYEN="$REPO/cau-hinh/quyen-mac-dinh.json"
+LOGDIR="$HOME/.cache/giao-gemini"; mkdir -p "$LOGDIR"
+LOG="$LOGDIR/$DU_AN-$(date +%Y%m%d-%H%M%S).log"
+TIMEOUT="${GIAO_GEMINI_TIMEOUT:-60m}"
+
+LOI_DAN="Đây là lần chạy TỰ ĐỘNG do Claude giao, không có người trả lời giữa chừng. \
+Làm theo luật của dự án (GEMINI.md / AGENTS.md nếu có). Chỉ làm đúng việc được giao. \
+Không chạy việc tính toán nặng hay chạy lâu (đây có thể là máy login dùng chung). \
+Nếu cần hỏi chủ dự án hoặc gặp việc nằm ngoài quyền thì DỪNG, không sửa thêm, và kết thúc bằng một đoạn bắt đầu bằng 'CÂU HỎI CHO CHỦ:'. \
+Kết thúc mọi lần chạy bằng mục 'KẾT QUẢ:' liệt kê: file đã sửa/tạo, lệnh đã chạy và kết quả, việc chưa làm."
+
+MODE=accept-edits
+CONT=()
+case "${1:-}" in
+  --tiep)
+    shift; [ $# -gt 0 ] || { echo "Thiếu câu trả lời: giao-gemini --tiep \"...\"" >&2; exit 2; }
+    PROMPT="Chủ dự án trả lời: $* . Làm tiếp việc đang làm. $LOI_DAN"; CONT=(--continue) ;;
+  --chi-doc)
+    shift; [ $# -gt 0 ] || { echo "Thiếu câu hỏi: giao-gemini --chi-doc \"...\"" >&2; exit 2; }
+    PROMPT="$* (Chỉ đọc và trả lời, không sửa file, không chạy lệnh làm thay đổi gì.)"; MODE=plan ;;
+  *)
+    if [ $# -eq 1 ] && [ -f "$1" ]; then
+      PROMPT="Làm theo kế hoạch trong file $1. $LOI_DAN"
+    else
+      PROMPT="$* . $LOI_DAN"
+    fi ;;
+esac
+
+echo "Dự án: $ROOT"
+echo "Quyền: $QUYEN"
+echo "Nhật ký: $LOG"
+echo "----"
+set +e
+agy "${CONT[@]}" -p "$PROMPT" --mode="$MODE" --settings "$QUYEN" --print-timeout "$TIMEOUT" 2>&1 | tee "$LOG"
+code=${PIPESTATUS[0]}
+set -e
+echo "----"
+echo "agy kết thúc (mã $code). Nhật ký: $LOG"
+exit "$code"

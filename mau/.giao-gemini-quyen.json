@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "command(ls)",
+      "command(cat)",
+      "command(grep)",
+      "command(head)",
+      "command(tail)",
+      "command(wc)",
+      "command(find)",
+      "command(sed -n)",
+      "command(pwd)",
+      "command(git status)",
+      "command(git diff)",
+      "command(git log)",
+      "command(git show)",
+      "command(pytest)",
+      "command(python -m pytest)",
+      "command(npm test)",
+      "command(npx tsc)",
+      "command(npx eslint)"
+    ],
+    "deny": [
+      "command(git commit)",
+      "command(git push)",
+      "command(pkill)",
+      "command(killall)",
+      "command(sudo)",
+      "command(rm -rf)",
+      "command(shutdown)",
+      "command(reboot)",
+      "command(scancel)",
+      "command(docker system prune)"
+    ],
+    "ask": [
+      "command(docker compose down)"
+    ]
+  }
+}

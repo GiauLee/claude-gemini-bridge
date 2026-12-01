@@ -1,0 +1,17 @@
+{
+  "deny": [
+    "command(git commit)",
+    "command(git push)",
+    "command(pkill)",
+    "command(killall)",
+    "command(sudo)",
+    "command(rm -rf)",
+    "command(shutdown)",
+    "command(reboot)",
+    "command(scancel)",
+    "command(docker system prune)"
+  ],
+  "ask": [
+    "command(docker compose down)"
+  ]
+}
