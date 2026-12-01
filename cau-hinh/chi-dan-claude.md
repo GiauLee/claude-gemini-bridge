@@ -30,3 +30,4 @@ Máy này có lệnh `giao-gemini`. Lệnh này gọi Gemini (Antigravity CLI `a
 - Không tự `git commit` / `git push` trừ khi người dùng yêu cầu. Gemini bị chặn sẵn các lệnh này.
 - Trên HPC: không để Gemini chạy việc tính toán nặng trên máy login. Việc nặng đưa qua hàng đợi (Slurm…) do người dùng quyết.
 - Không gửi mật khẩu hay khóa bí mật (`.env`, token) cho Gemini.
+- Model mặc định là `gemini-4-neon-high`. Người dùng muốn model khác thì đặt `GIAO_GEMINI_MODEL=<tên>` trước lệnh (danh sách: `agy models`).
