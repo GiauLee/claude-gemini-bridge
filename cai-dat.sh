@@ -34,7 +34,7 @@ fi
 
 if [ "${BO_THU_AGY:-0}" != 1 ]; then
   echo "  Kiểm tra agy đã đăng nhập (mất ~10-30 giây)..."
-  if out="$(timeout 180 agy -p 'Trả lời đúng một chữ: OK' --mode=plan --print-timeout 2m 2>&1)" && grep -qi 'ok' <<<"$out"; then
+  if out="$(timeout 180 agy -p 'Trả lời đúng một chữ: OK' --mode=plan --print-timeout 2m 2>&1)" && grep -qiw 'ok' <<<"$out"; then
     xanh "  ✓ agy đã đăng nhập"
   else
     do_ "  ✗ agy chưa đăng nhập hoặc lỗi:"; echo "$out" | tail -5 >&2
@@ -111,7 +111,7 @@ else
   else
     vang "  ! Chạy thử chưa được, xem nhật ký mới nhất trong ~/.cache/giao-gemini/"
   fi
-  rmdir "$tmp" 2>/dev/null || true
+  rm -r -- "$tmp" 2>/dev/null || true
 fi
 
 echo

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # giao-gemini — Claude (hoặc bạn) giao việc cho Gemini (Antigravity CLI `agy`) chạy TỰ ĐỘNG trong dự án hiện tại.
 #
-#   giao-gemini <ke-hoach.md | "yêu cầu">   giao việc (chạy ở thư mục gốc dự án)
-#   giao-gemini --tiep "câu trả lời"        trả lời câu hỏi Gemini vừa hỏi, làm tiếp (agy --continue)
+#   giao-gemini <ke-hoach.md | "yêu cầu">   giao việc (Gemini làm ở thư mục gốc dự án)
+#   giao-gemini --tiep "câu trả lời"        trả lời câu hỏi Gemini vừa hỏi, làm tiếp (agy --continue, giữ chế độ lần trước)
 #   giao-gemini --chi-doc "câu hỏi"         Gemini chỉ đọc, không sửa file (--mode=plan)
 #
 # Quyền: .giao-gemini-quyen.json ở gốc dự án nếu có, không thì cau-hinh/quyen-mac-dinh.json của repo này.
@@ -21,6 +21,10 @@ if [ $# -eq 0 ] || [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
   sed -n '2,10p' "$SELF" | sed 's/^# \{0,1\}//'; exit 0
 fi
 
+# File kế hoạch: lấy đường dẫn tuyệt đối trước khi cd, để gọi từ thư mục con vẫn đúng
+KE_HOACH=""
+if [ $# -eq 1 ] && [ -f "$1" ]; then KE_HOACH="$(readlink -f "$1")"; fi
+
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 DU_AN="$(basename "$ROOT")"
@@ -28,10 +32,20 @@ QUYEN="$ROOT/.giao-gemini-quyen.json"
 [ -f "$QUYEN" ] || QUYEN="$REPO/cau-hinh/quyen-mac-dinh.json"
 LOGDIR="$HOME/.cache/giao-gemini"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/$DU_AN-$(date +%Y%m%d-%H%M%S).log"
+MODEFILE="$LOGDIR/$DU_AN.mode"
 TIMEOUT="${GIAO_GEMINI_TIMEOUT:-60m}"
+
+# Dấu vân tay các file luật/quyền, để báo nếu Gemini tự sửa chúng
+bam_luat() {
+  local f
+  for f in "$ROOT/.giao-gemini-quyen.json" "$ROOT/GEMINI.md"; do
+    if [ -f "$f" ]; then sha256sum "$f"; else echo "(không có) $f"; fi
+  done
+}
 
 LOI_DAN="Đây là lần chạy TỰ ĐỘNG do Claude giao, không có người trả lời giữa chừng. \
 Làm theo luật của dự án (GEMINI.md / AGENTS.md nếu có). Chỉ làm đúng việc được giao. \
+Không sửa .giao-gemini-quyen.json và GEMINI.md (chỉ chủ dự án sửa). \
 Không chạy việc tính toán nặng hay chạy lâu (đây có thể là máy login dùng chung). \
 Nếu cần hỏi chủ dự án hoặc gặp việc nằm ngoài quyền thì DỪNG, không sửa thêm, và kết thúc bằng một đoạn bắt đầu bằng 'CÂU HỎI CHO CHỦ:'. \
 Kết thúc mọi lần chạy bằng mục 'KẾT QUẢ:' liệt kê: file đã sửa/tạo, lệnh đã chạy và kết quả, việc chưa làm."
@@ -41,26 +55,33 @@ CONT=()
 case "${1:-}" in
   --tiep)
     shift; [ $# -gt 0 ] || { echo "Thiếu câu trả lời: giao-gemini --tiep \"...\"" >&2; exit 2; }
-    PROMPT="Chủ dự án trả lời: $* . Làm tiếp việc đang làm. $LOI_DAN"; CONT=(--continue) ;;
+    PROMPT="Chủ dự án trả lời: $* . Làm tiếp việc đang làm. $LOI_DAN"; CONT=(--continue)
+    # Giữ chế độ của lần trước: tiếp một lần --chi-doc thì vẫn chỉ đọc
+    case "$(cat "$MODEFILE" 2>/dev/null || true)" in plan) MODE=plan ;; esac ;;
   --chi-doc)
     shift; [ $# -gt 0 ] || { echo "Thiếu câu hỏi: giao-gemini --chi-doc \"...\"" >&2; exit 2; }
     PROMPT="$* (Chỉ đọc và trả lời, không sửa file, không chạy lệnh làm thay đổi gì.)"; MODE=plan ;;
   *)
-    if [ $# -eq 1 ] && [ -f "$1" ]; then
-      PROMPT="Làm theo kế hoạch trong file $1. $LOI_DAN"
+    if [ -n "$KE_HOACH" ]; then
+      PROMPT="Làm theo kế hoạch trong file ${KE_HOACH#"$ROOT"/}. $LOI_DAN"
     else
       PROMPT="$* . $LOI_DAN"
     fi ;;
 esac
+echo "$MODE" > "$MODEFILE"
 
 echo "Dự án: $ROOT"
 echo "Quyền: $QUYEN"
 echo "Nhật ký: $LOG"
 echo "----"
+truoc="$(bam_luat)"
 set +e
 agy "${CONT[@]}" -p "$PROMPT" --mode="$MODE" --settings "$QUYEN" --print-timeout "$TIMEOUT" 2>&1 | tee "$LOG"
 code=${PIPESTATUS[0]}
 set -e
 echo "----"
+if [ "$(bam_luat)" != "$truoc" ]; then
+  echo "CẢNH BÁO: .giao-gemini-quyen.json hoặc GEMINI.md đã bị sửa trong lần chạy này. Soát lại bằng git diff trước khi giao tiếp." | tee -a "$LOG" >&2
+fi
 echo "agy kết thúc (mã $code). Nhật ký: $LOG"
 exit "$code"
