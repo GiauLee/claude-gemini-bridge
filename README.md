@@ -1,4 +1,4 @@
-# Cầu nối Claude ↔ Gemini
+# claude-gemini-bridge: Cầu nối Claude ↔ Gemini
 
 Bạn nói chuyện với **Claude Code**. Claude hỏi rõ yêu cầu, viết kế hoạch, rồi **ra lệnh cho Gemini** (Antigravity CLI `agy`, đăng nhập bằng tài khoản Gemini của bạn) làm. Gemini làm xong, Claude soát lại rồi báo bạn.
 
@@ -78,12 +78,12 @@ Chọn **Google OAuth**.
 
 ### Bước 4: Lấy repo này về
 ```bash
-git clone https://github.com/<tài-khoản>/cau-noi-claude-gemini.git ~/cau-noi-claude-gemini
+git clone https://github.com/<tài-khoản>/claude-gemini-bridge.git ~/claude-gemini-bridge
 ```
 
 ### Bước 5: Cài
 ```bash
-bash ~/cau-noi-claude-gemini/cai-dat.sh
+bash ~/claude-gemini-bridge/cai-dat.sh
 ```
 
 Lệnh cài làm 5 việc. Trước khi sửa file nào cũng sao lưu ra `*.bak-<giờ>`, và chạy lại nhiều lần cũng không sao.
@@ -119,12 +119,12 @@ giao-gemini --tiep "dùng phương án A"      # trả lời câu hỏi Gemini v
 ### Chuẩn bị cho một dự án mới (nên làm)
 1. **Luật cho Gemini:** chép `mau/GEMINI.md` vào gốc dự án rồi điền: dự án là gì, điều cấm, lệnh kiểm tra.
    ```bash
-   cp ~/cau-noi-claude-gemini/mau/GEMINI.md ./GEMINI.md
+   cp ~/claude-gemini-bridge/mau/GEMINI.md ./GEMINI.md
    ```
    Hoặc nhờ Claude: *"tạo GEMINI.md cho dự án này từ mẫu của cầu nối"*.
 2. **Cho Gemini chạy thêm lệnh** (test, build…): chép `mau/.giao-gemini-quyen.json` vào gốc dự án rồi sửa danh sách `allow`. Mẫu này đã thêm `pytest`, `npm test`, `npx tsc`, `npx eslint`.
    ```bash
-   cp ~/cau-noi-claude-gemini/mau/.giao-gemini-quyen.json .
+   cp ~/claude-gemini-bridge/mau/.giao-gemini-quyen.json .
    ```
    Viết quy tắc theo dạng `"command(<lệnh mở đầu>)"`, ví dụ `"command(python scripts/check.py)"`. Giữ nguyên `deny`.
 
@@ -132,7 +132,7 @@ giao-gemini --tiep "dùng phương án A"      # trả lời câu hỏi Gemini v
 
 **Cập nhật:**
 ```bash
-cd ~/cau-noi-claude-gemini && git pull && bash cai-dat.sh
+cd ~/claude-gemini-bridge && git pull && bash cai-dat.sh
 ```
 
 **Gỡ bỏ:**
