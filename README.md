@@ -36,20 +36,18 @@ flowchart TD
 ```mermaid
 flowchart TD
     S(["Máy mới"]) --> Q1{"Có Claude Code?<br/>(lệnh claude hoặc<br/>tiện ích VS Code)"}
-    Q1 -- Chưa --> I1["Cài Claude Code<br/>(bước 1)"] --> Q2
-    Q1 -- Có --> Q2{"Có agy?"}
-    Q2 -- Chưa --> I2["Cài Antigravity CLI<br/>(bước 2)"] --> Q3
-    Q2 -- Có --> Q3{"agy đã đăng nhập?"}
-    Q3 -- Chưa --> I3["Đăng nhập Google OAuth<br/>(bước 3)"] --> C1
-    Q3 -- Rồi --> C1["git clone repo này<br/>(bước 4)"]
-    C1 --> C2["bash cai-dat.sh<br/>(bước 5)"]
-    C2 --> OK(["Xong: nói với Claude<br/>giao cho Gemini làm …"])
+    Q1 -- Chưa --> I1["Cài Claude Code<br/>(bước 1)"] --> C1
+    Q1 -- Có --> C1["git clone repo này<br/>(bước 2)"]
+    C1 --> C2["bash cai-dat.sh<br/>(bước 3, tự cài agy nếu chưa có)"]
+    C2 --> Q3{"agy đã đăng nhập?"}
+    Q3 -- Chưa --> I3["Đăng nhập Google OAuth<br/>(bước 4)"] --> C2
+    Q3 -- Rồi --> OK(["Xong: nói với Claude<br/>giao cho Gemini làm …"])
 ```
 
 ### Yêu cầu
 - Linux x86_64 hoặc arm64, **glibc ≥ 2.28** (Ubuntu 20+, Debian 10+, RHEL 8+). Kiểm tra: `ldd --version | head -1`
 - Có Internet (trên HPC: dùng **máy login**; máy tính toán thường không ra mạng)
-- `git`, `python3`
+- `git`, `python3`, `curl`
 - Tài khoản Claude và tài khoản Google (Gemini miễn phí hoặc Google AI Pro/Ultra)
 
 ### Bước 1: Claude Code (bỏ qua nếu đã có)
@@ -59,16 +57,29 @@ claude        # đăng nhập lần đầu
 ```
 Hoặc cài tiện ích **Claude Code** trong VS Code. Với HPC, dùng **Remote-SSH**.
 
-### Bước 2: Antigravity CLI (bỏ qua nếu đã có)
+### Bước 2: Lấy repo này về
 ```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash
-agy --version
+git clone https://github.com/GiauLee/claude-gemini-bridge.git ~/claude-gemini-bridge
 ```
-Báo không thấy lệnh `agy` thì thêm `export PATH="$HOME/.local/bin:$PATH"` vào `~/.bashrc` rồi mở lại terminal.
+
+### Bước 3: Cài
+```bash
+bash ~/claude-gemini-bridge/cai-dat.sh
+```
+
+Lệnh cài làm 5 việc. Trước khi sửa file nào cũng sao lưu ra `*.bak-<giờ>`, và chạy lại nhiều lần cũng không sao.
+1. **Kiểm tra máy.** Chưa có Antigravity CLI (`agy`) thì **tự cài** (`curl -fsSL https://antigravity.google/cli/install.sh | bash`). Sau đó kiểm tra `agy` đã đăng nhập chưa: chưa thì dừng lại, làm bước 4 rồi chạy lại lệnh cài.
+2. **Tạo lệnh** `~/.local/bin/giao-gemini`, trỏ vào repo này.
+3. **Gộp khối chặn lệnh** vào `~/.gemini/antigravity-cli/settings.json`. Cài đặt cũ giữ nguyên.
+4. **Thêm đoạn chỉ dẫn** vào `~/.claude/CLAUDE.md`, nằm giữa `<!-- giao-gemini:start -->` và `<!-- giao-gemini:end -->`. Nội dung khác của file giữ nguyên.
+5. **Gọi thử Gemini** một lần.
+
+Không muốn tự cài `agy` (ví dụ muốn cài tay)? Chạy `KHONG_CAI_AGY=1 bash ~/claude-gemini-bridge/cai-dat.sh`.
 
 > Từ 18/06/2026, tài khoản Google cá nhân không dùng được **Gemini CLI** (`gemini`) nữa, nên phải dùng Antigravity CLI.
 
-### Bước 3: Đăng nhập Gemini (bỏ qua nếu đã đăng nhập)
+### Bước 4: Đăng nhập Gemini (khi lệnh cài báo chưa đăng nhập)
+Nếu báo không thấy lệnh `agy`, thêm `export PATH="$HOME/.local/bin:$PATH"` vào `~/.bashrc` rồi mở lại terminal.
 ```bash
 agy
 ```
@@ -77,22 +88,7 @@ Chọn **Google OAuth**.
 - Hỏi "trust workspace" thì chọn Có.
 - Gõ `/usage` để xem hạn mức, `/exit` để thoát.
 
-### Bước 4: Lấy repo này về
-```bash
-git clone https://github.com/GiauLee/claude-gemini-bridge.git ~/claude-gemini-bridge
-```
-
-### Bước 5: Cài
-```bash
-bash ~/claude-gemini-bridge/cai-dat.sh
-```
-
-Lệnh cài làm 5 việc. Trước khi sửa file nào cũng sao lưu ra `*.bak-<giờ>`, và chạy lại nhiều lần cũng không sao.
-1. **Kiểm tra máy**, kể cả `agy` đã đăng nhập chưa.
-2. **Tạo lệnh** `~/.local/bin/giao-gemini`, trỏ vào repo này.
-3. **Gộp khối chặn lệnh** vào `~/.gemini/antigravity-cli/settings.json`. Cài đặt cũ giữ nguyên.
-4. **Thêm đoạn chỉ dẫn** vào `~/.claude/CLAUDE.md`, nằm giữa `<!-- giao-gemini:start -->` và `<!-- giao-gemini:end -->`. Nội dung khác của file giữ nguyên.
-5. **Gọi thử Gemini** một lần.
+Xong thì chạy lại `bash ~/claude-gemini-bridge/cai-dat.sh`.
 
 ## Dùng hằng ngày
 
@@ -148,7 +144,8 @@ rm ~/.local/bin/giao-gemini
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `cai-dat.sh` báo agy chưa đăng nhập | Chạy `agy`, đăng nhập (bước 3), `/exit`, rồi chạy lại cài đặt |
+| `cai-dat.sh` báo agy chưa đăng nhập | Chạy `agy`, đăng nhập (bước 4), `/exit`, rồi chạy lại cài đặt |
+| `cai-dat.sh` cài agy không được | Xem lỗi in ra; cài tay `curl -fsSL https://antigravity.google/cli/install.sh \| bash` rồi chạy lại cài đặt |
 | `giao-gemini: command not found` | Thêm `export PATH="$HOME/.local/bin:$PATH"` vào `~/.bashrc`, mở lại terminal (hoặc khởi động lại VS Code) |
 | Gemini nói lệnh bị từ chối / không chạy được test | Lệnh chưa có trong danh sách `allow`. Thêm vào `.giao-gemini-quyen.json` của dự án (mục trên) |
 | Đăng nhập lỗi "keyring" trên máy không màn hình (HPC) | `agy` lưu đăng nhập vào keyring của hệ điều hành. Thử đăng nhập lại qua link; vẫn lỗi thì xem nhật ký `~/.gemini/antigravity-cli/cli.log` |

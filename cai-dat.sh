@@ -2,9 +2,11 @@
 # Cài cầu nối "Claude ra lệnh cho Gemini" trên máy này. Chạy lại nhiều lần không sao.
 #   bash cai-dat.sh
 # Biến tùy chọn: BO_THU_AGY=1  -> bỏ qua bước kiểm tra đăng nhập agy và chạy thử (dùng khi thử nghiệm cài đặt)
+#                KHONG_CAI_AGY=1 -> không tự cài agy khi máy chưa có
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+PATH_GOC="$PATH"   # PATH lúc bắt đầu, để biết ~/.local/bin có sẵn trong PATH của người dùng không
 GIO="$(date +%Y%m%d-%H%M%S)"
 xanh() { printf '\033[32m%s\033[0m\n' "$*"; }
 vang() { printf '\033[33m%s\033[0m\n' "$*"; }
@@ -21,15 +23,27 @@ else
   vang "  ! Chưa thấy Claude Code (lệnh claude hay tiện ích VS Code). Vẫn cài tiếp; cài Claude Code sau:"
   vang "      curl -fsSL https://claude.ai/install.sh | bash   (hoặc cài tiện ích \"Claude Code\" trong VS Code)"
 fi
-if command -v agy >/dev/null 2>&1; then xanh "  ✓ Antigravity CLI: $(command -v agy) ($(agy --version 2>/dev/null | head -1))"; else
-  do_ "  ✗ Chưa có Antigravity CLI (agy). Cài:  curl -fsSL https://antigravity.google/cli/install.sh | bash"; thieu=1; fi
 if command -v python3 >/dev/null 2>&1; then xanh "  ✓ python3"; else do_ "  ✗ Chưa có python3 (cần để gộp file cài đặt)"; thieu=1; fi
+glibc_cu=0
 glibc="$(ldd --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+$' || true)"
 if [ -n "$glibc" ]; then
   if printf '%s\n2.28\n' "$glibc" | sort -V -C 2>/dev/null && [ "$glibc" != "2.28" ]; then
-    do_ "  ✗ glibc $glibc < 2.28: Antigravity không chạy được trên máy này"; thieu=1
+    do_ "  ✗ glibc $glibc < 2.28: Antigravity không chạy được trên máy này"; thieu=1; glibc_cu=1
   else xanh "  ✓ glibc $glibc"; fi
 fi
+# Trình cài của agy đặt lệnh vào ~/.local/bin, có thể chưa nằm trong PATH: thêm vào cho lần cài này
+export PATH="$PATH:$HOME/.local/bin"
+# Chưa có agy thì tự cài (trừ khi KHONG_CAI_AGY=1 hoặc glibc quá cũ)
+LENH_CAI_AGY="curl -fsSL https://antigravity.google/cli/install.sh | bash"
+if ! command -v agy >/dev/null 2>&1 && [ "${KHONG_CAI_AGY:-0}" != 1 ] && [ "$glibc_cu" = 0 ]; then
+  if command -v curl >/dev/null 2>&1; then
+    vang "  ! Chưa có Antigravity CLI (agy), đang cài: $LENH_CAI_AGY"
+    if bash -o pipefail -c "$LENH_CAI_AGY"; then hash -r
+    else do_ "  ✗ Cài agy không thành công (xem lỗi ở trên)"; fi
+  else do_ "  ✗ Chưa có curl để tự cài agy"; fi
+fi
+if command -v agy >/dev/null 2>&1; then xanh "  ✓ Antigravity CLI: $(command -v agy) ($(agy --version 2>/dev/null | head -1))"; else
+  do_ "  ✗ Chưa có Antigravity CLI (agy). Cài tay:  $LENH_CAI_AGY"; thieu=1; fi
 [ "$thieu" = 0 ] || { do_ "Cài các phần còn thiếu ở trên rồi chạy lại: bash $REPO/cai-dat.sh"; exit 1; }
 
 if [ "${BO_THU_AGY:-0}" != 1 ]; then
@@ -38,8 +52,8 @@ if [ "${BO_THU_AGY:-0}" != 1 ]; then
     xanh "  ✓ agy đã đăng nhập"
   else
     do_ "  ✗ agy chưa đăng nhập hoặc lỗi:"; echo "$out" | tail -5 >&2
-    cat >&2 <<'HD'
-  Đăng nhập: chạy  agy  -> chọn "Google OAuth".
+    cat >&2 <<HD
+  Đăng nhập: chạy  $(command -v agy)  -> chọn "Google OAuth".
   Qua SSH (HPC): agy in ra một đường link -> mở link trên máy của bạn, đăng nhập Google -> dán mã hiện ra vào terminal.
   Xong gõ /exit rồi chạy lại cài đặt.
 HD
@@ -52,7 +66,7 @@ mkdir -p "$HOME/.local/bin"
 chmod +x "$REPO/bin/giao-gemini"
 ln -sfn "$REPO/bin/giao-gemini" "$HOME/.local/bin/giao-gemini"
 xanh "  ✓ $HOME/.local/bin/giao-gemini -> $REPO/bin/giao-gemini"
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *)
+case ":$PATH_GOC:" in *":$HOME/.local/bin:"*) ;; *)
   vang "  ! ~/.local/bin chưa có trong PATH. Thêm dòng sau vào ~/.bashrc rồi mở lại terminal:"
   vang '      export PATH="$HOME/.local/bin:$PATH"' ;; esac
 
