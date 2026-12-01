@@ -113,6 +113,7 @@ giao-gemini --tiep "dùng phương án A"      # trả lời câu hỏi Gemini v
 | Nhật ký | `~/.cache/giao-gemini/` |
 | `--tiep` | Nối vào phiên `agy` gần nhất, nên đừng mở `agy` tay xen giữa. Lần trước là `--chi-doc` thì vẫn chỉ đọc |
 | Giới hạn thời gian mỗi lần | 60 phút. Đổi bằng `GIAO_GEMINI_TIMEOUT=2h giao-gemini …` |
+| Model | Mặc định `gemini-4-neon-high`, không phụ thuộc `/model` đang chọn trong `agy`. Đổi bằng `GIAO_GEMINI_MODEL=gemini-4-hydrogen-high giao-gemini …`; xem danh sách: `agy models` |
 
 ### Chuẩn bị cho một dự án mới (nên làm)
 1. **Luật cho Gemini:** chép `mau/GEMINI.md` vào gốc dự án rồi điền: dự án là gì, điều cấm, lệnh kiểm tra.
@@ -149,6 +150,7 @@ rm ~/.local/bin/giao-gemini
 | `giao-gemini: command not found` | Thêm `export PATH="$HOME/.local/bin:$PATH"` vào `~/.bashrc`, mở lại terminal (hoặc khởi động lại VS Code) |
 | Gemini nói lệnh bị từ chối / không chạy được test | Lệnh chưa có trong danh sách `allow`. Thêm vào `.giao-gemini-quyen.json` của dự án (mục trên) |
 | Đăng nhập lỗi "keyring" trên máy không màn hình (HPC) | `agy` lưu đăng nhập vào keyring của hệ điều hành. Thử đăng nhập lại qua link; vẫn lỗi thì xem nhật ký `~/.gemini/antigravity-cli/cli.log` |
+| Báo model không tồn tại / hết hạn mức của model | Chạy `agy models` xem tên model còn dùng được, rồi đặt `GIAO_GEMINI_MODEL=<tên>` |
 | Gemini chậm hoặc ngừng giữa chừng | Có thể hết hạn mức: mở `agy`, gõ `/usage`. Gói Pro hồi mỗi 5 giờ, gói miễn phí theo tuần |
 | `glibc … < 2.28` | Máy quá cũ, Antigravity không chạy được. Dùng máy khác hoặc container |
 

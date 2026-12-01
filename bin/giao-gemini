@@ -7,7 +7,7 @@
 #
 # Quyền: .giao-gemini-quyen.json ở gốc dự án nếu có, không thì cau-hinh/quyen-mac-dinh.json của repo này.
 # Lệnh không nằm trong danh sách "allow" sẽ bị từ chối âm thầm (chạy tự động không có ai bấm duyệt).
-# Nhật ký: ~/.cache/giao-gemini/   ·   Giới hạn thời gian: GIAO_GEMINI_TIMEOUT (mặc định 60m)
+# Nhật ký: ~/.cache/giao-gemini/   ·   Giới hạn thời gian: GIAO_GEMINI_TIMEOUT (mặc định 60m)   ·   Model: GIAO_GEMINI_MODEL (mặc định gemini-4-neon-high, xem: agy models)
 set -euo pipefail
 
 # Thư mục repo (đi theo liên kết ~/.local/bin/giao-gemini -> repo/bin/giao-gemini)
@@ -34,6 +34,8 @@ LOGDIR="$HOME/.cache/giao-gemini"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/$DU_AN-$(date +%Y%m%d-%H%M%S).log"
 MODEFILE="$LOGDIR/$DU_AN.mode"
 TIMEOUT="${GIAO_GEMINI_TIMEOUT:-60m}"
+# Ghim model, không theo /model đang chọn trong agy (danh sách đó có cả model không phải Gemini)
+MODEL="${GIAO_GEMINI_MODEL:-gemini-4-neon-high}"
 
 # Dấu vân tay các file luật/quyền, để báo nếu Gemini tự sửa chúng
 bam_luat() {
@@ -72,11 +74,12 @@ echo "$MODE" > "$MODEFILE"
 
 echo "Dự án: $ROOT"
 echo "Quyền: $QUYEN"
+echo "Model: $MODEL"
 echo "Nhật ký: $LOG"
 echo "----"
 truoc="$(bam_luat)"
 set +e
-agy "${CONT[@]}" -p "$PROMPT" --mode="$MODE" --settings "$QUYEN" --print-timeout "$TIMEOUT" 2>&1 | tee "$LOG"
+agy "${CONT[@]}" -p "$PROMPT" --mode="$MODE" --model "$MODEL" --settings "$QUYEN" --print-timeout "$TIMEOUT" 2>&1 | tee "$LOG"
 code=${PIPESTATUS[0]}
 set -e
 echo "----"
