@@ -14,6 +14,7 @@ Máy này có lệnh `giao-gemini`. Lệnh này gọi Gemini (Antigravity CLI `a
 3. Chạy `giao-gemini ke-hoach/NN-<ten-viec>.md` ở **thư mục gốc dự án**, chạy **nền** (có thể mất nhiều phút) và chờ báo xong. Không hỏi dồn.
 4. Đọc kết quả (in ra màn hình và ghi nhật ký ở `~/.cache/giao-gemini/`):
    - có đoạn `CÂU HỎI CHO CHỦ:` thì hỏi lại người dùng, rồi chạy `giao-gemini --tiep "<câu trả lời>"`;
+   - có dòng `CẢNH BÁO:` (Gemini đã sửa `.giao-gemini-quyen.json` hoặc `GEMINI.md`) thì xem `git diff` các file đó và báo người dùng trước khi giao tiếp;
    - Gemini báo lệnh bị từ chối thì lệnh đó chưa có trong danh sách quyền. Đề nghị người dùng thêm vào `.giao-gemini-quyen.json` (mẫu `mau/.giao-gemini-quyen.json`), hoặc Claude tự chạy lệnh đó.
 5. Soát lại việc Gemini làm:
    - `git status` và `git diff`;

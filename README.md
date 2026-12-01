@@ -25,8 +25,9 @@ flowchart TD
 
 | Lớp | Nằm ở đâu | Tác dụng |
 |---|---|---|
-| Chặn lệnh nguy hiểm | `~/.gemini/antigravity-cli/settings.json` (`deny`) | `git commit/push`, `pkill`, `killall`, `sudo`, `rm -rf`, `shutdown`, `reboot`, `scancel`, `docker system prune` bị chặn ở mọi chế độ |
+| Chặn lệnh nguy hiểm | `~/.gemini/antigravity-cli/settings.json` (`deny`) | `git commit/push`, `git clean`, `git reset --hard`, `git restore`, `pkill`, `killall`, `sudo`, `rm -rf` (và các biến thể `rm -fr`, `rm -r -f`…), `shutdown`, `reboot`, `scancel`, `docker system prune` bị chặn ở mọi chế độ |
 | Danh sách lệnh được phép khi chạy tự động | `cau-hinh/quyen-mac-dinh.json` hoặc `.giao-gemini-quyen.json` của dự án | Mặc định chỉ được xem/đọc (`ls`, `cat`, `grep`, `git diff`…). Lệnh khác bị từ chối âm thầm |
+| Báo khi luật bị sửa | `giao-gemini` | Gemini sửa `.giao-gemini-quyen.json` hoặc `GEMINI.md` thì cuối lần chạy in `CẢNH BÁO:` |
 | Luật của dự án | `GEMINI.md` ở gốc dự án | Gemini tự đọc mỗi lần chạy |
 | Claude soát lại | `~/.claude/CLAUDE.md` (đoạn `giao-gemini`) | Claude xem `git diff` và chạy test trước khi báo bạn |
 
@@ -78,7 +79,7 @@ Chọn **Google OAuth**.
 
 ### Bước 4: Lấy repo này về
 ```bash
-git clone https://github.com/<tài-khoản>/claude-gemini-bridge.git ~/claude-gemini-bridge
+git clone https://github.com/GiauLee/claude-gemini-bridge.git ~/claude-gemini-bridge
 ```
 
 ### Bước 5: Cài
@@ -108,12 +109,13 @@ cd <thư-mục-dự-án>
 giao-gemini ke-hoach/01-them-yaml.md      # giao theo file kế hoạch
 giao-gemini "sửa lỗi chính tả trong README"  # giao bằng câu ngắn
 giao-gemini --chi-doc "dự án này làm gì?"  # chỉ đọc, không sửa
-giao-gemini --tiep "dùng phương án A"      # trả lời câu hỏi Gemini vừa hỏi
+giao-gemini --tiep "dùng phương án A"      # trả lời câu hỏi Gemini vừa hỏi (giữ chế độ lần trước)
 ```
 
 | Mục | Chi tiết |
 |---|---|
 | Nhật ký | `~/.cache/giao-gemini/` |
+| `--tiep` | Nối vào phiên `agy` gần nhất, nên đừng mở `agy` tay xen giữa. Lần trước là `--chi-doc` thì vẫn chỉ đọc |
 | Giới hạn thời gian mỗi lần | 60 phút. Đổi bằng `GIAO_GEMINI_TIMEOUT=2h giao-gemini …` |
 
 ### Chuẩn bị cho một dự án mới (nên làm)
